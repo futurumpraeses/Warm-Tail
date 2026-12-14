@@ -9,6 +9,7 @@ workflows:
       - name: Install Tuist
         script: |
           brew tap tuist/tuist
+          brew trust tuist/tuist
           brew install --formula tuist
           tuist version
 
