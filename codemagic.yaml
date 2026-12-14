@@ -5,8 +5,6 @@ workflows:
     instance_type: mac_mini
     environment:
       xcode: latest
-      groups:
-        - # никаких секретов не нужно, сборка без подписи
     scripts:
       - name: Install Tuist
         script: |
@@ -40,11 +38,3 @@ workflows:
 
     artifacts:
       - build/output/*.ipa
-
-    publishing:
-      email:
-        recipients:
-          - # сюда встанет ваш e-mail при первом запуске через UI
-        notify:
-          success: true
-          failure: true
