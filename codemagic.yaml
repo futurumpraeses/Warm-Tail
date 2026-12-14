@@ -1,0 +1,50 @@
+workflows:
+  ios-workflow:
+    name: Тёплый хвост — сборка IPA
+    max_build_duration: 60
+    instance_type: mac_mini
+    environment:
+      xcode: latest
+      groups:
+        - # никаких секретов не нужно, сборка без подписи
+    scripts:
+      - name: Install Tuist
+        script: |
+          curl -Ls https://install.tuist.io | bash
+          echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
+          source ~/.bash_profile
+          tuist version
+
+      - name: Generate Xcode project
+        script: tuist generate
+
+      - name: Build unsigned app
+        script: |
+          xcodebuild build \
+            -workspace TeplyyHvost.xcworkspace \
+            -scheme TeplyyHvost \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package .ipa
+        script: |
+          mkdir -p build/output build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/TeplyyHvost.app build/Payload/
+          (cd build && zip -qry output/TeplyyHvost-unsigned.ipa Payload)
+          ls -la build/output/
+
+    artifacts:
+      - build/output/*.ipa
+
+    publishing:
+      email:
+        recipients:
+          - # сюда встанет ваш e-mail при первом запуске через UI
+        notify:
+          success: true
+          failure: true
