@@ -1,0 +1,59 @@
+name: iOS Build (Теплый Хвост)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 1. Установка Tuist
+      - name: Install Tuist
+        run: |
+          curl -Ls https://install.tuist.io | bash
+          echo "$HOME/.tuist/bin" >> $GITHUB_PATH
+
+      # 2. Генерация Xcode проекта
+      # Tuist прочитает ваш project.yml и создаст .xcworkspace и .xcodeproj
+      - name: Generate Xcode Project
+        run: tuist generate
+
+      # 3. Сборка приложения
+      # Используем имена строго из project.yml: workspace TeplyyHvost.xcworkspace, scheme TeplyyHvost
+      - name: Build unsigned app
+        run: |
+          xcodebuild build \
+            -workspace TeplyyHvost.xcworkspace \
+            -scheme TeplyyHvost \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ONLY_ACTIVE_ARCH=NO \
+            DERIVED_DATA_PATH=build/DerivedData
+
+      # 4. Упаковка в .ipa
+      - name: Package .ipa
+        run: |
+          mkdir -p build/Payload
+          # Копируем собранное приложение в папку Payload
+          # Обратите внимание: имя .app файла совпадает с именем схемы (TeplyyHvost.app)
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/TeplyyHvost.app build/Payload/
+          
+          # Создаем архив
+          mkdir -p build/output
+          (cd build && zip -qry output/TeplyyHvost-unsigned.ipa Payload)
+
+      # 5. Сохранение артефакта
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeplyyHvost-ipa-\${{ github.run_number }}
+          path: build/output/*.ipa
