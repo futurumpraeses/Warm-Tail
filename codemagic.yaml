@@ -6,20 +6,42 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - name: Install Tuist
+      - name: Show repo structure
         script: |
-          brew tap tuist/tuist
-          brew trust tuist/tuist
-          brew install --formula tuist
-          tuist version
+          echo "=== Корень репозитория ==="
+          ls -la
+
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+          xcodegen --version
 
       - name: Generate Xcode project
-        script: tuist generate
+        script: |
+          # Ищем project.yml на случай, если он в корне или в подпапке
+          SPEC=$(find . -maxdepth 2 -name project.yml | head -n 1)
+          if [ -z "$SPEC" ]; then
+            echo "project.yml не найден!"
+            ls -la
+            exit 1
+          fi
+          ROOT=$(dirname "$SPEC")
+          echo "project.yml найден в: $ROOT"
+          (cd "$ROOT" && xcodegen generate)
 
       - name: Build unsigned app
         script: |
+          PROJ=$(find . -maxdepth 3 -name "TeplyyHvost.xcodeproj" | head -n 1)
+          if [ -z "$PROJ" ]; then
+            echo "xcodeproj не найден после генерации!"
+            find . -name "*.xcodeproj"
+            exit 1
+          fi
+          DIR=$(dirname "$PROJ")
+          cd "$DIR"
+          xcodebuild -list -project TeplyyHvost.xcodeproj
           xcodebuild build \
-            -workspace TeplyyHvost.xcworkspace \
+            -project TeplyyHvost.xcodeproj \
             -scheme TeplyyHvost \
             -configuration Release \
             -sdk iphoneos \
@@ -31,10 +53,17 @@ workflows:
 
       - name: Package .ipa
         script: |
-          mkdir -p build/output build/Payload
-          cp -R build/DerivedData/Build/Products/Release-iphoneos/TeplyyHvost.app build/Payload/
+          APP=$(find . -maxdepth 8 -path "*Release-iphoneos/TeplyyHvost.app" -type d | head -n 1)
+          if [ -z "$APP" ]; then
+            echo ".app не найден!"
+            find . -name "*.app" -maxdepth 8
+            exit 1
+          fi
+          echo "Найдено приложение: $APP"
+          mkdir -p build/Payload build/output
+          cp -R "$APP" build/Payload/
           (cd build && zip -qry output/TeplyyHvost-unsigned.ipa Payload)
           ls -la build/output/
 
     artifacts:
-      - build/output/*.ipa
+      - "**/build/output/*.ipa"
