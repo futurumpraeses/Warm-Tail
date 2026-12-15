@@ -7,7 +7,7 @@ struct HomeView: View {
     @State private var validation = ""
 
     private static let motivation = [
-        "Ты уже делаешь важное — заботишься о себе.",
+        "Ты молодец! И, я уверен, ты со всем справишься",
         "Не нужно справляться идеально. Достаточно сегодняшнего шага.",
         "Плохие дни проходят, даже когда в это не верится.",
         "Мысль — ещё не факт. Давай посмотрим на неё вместе.",
@@ -20,10 +20,10 @@ struct HomeView: View {
         let doses = store.doses()
         var special: [String] = []
         if !doses.isEmpty && doses.allSatisfy({ store.isTaken($0) }) {
-            special.append("Все лекарства на сегодня приняты. Это настоящая забота о себе.")
+            special.append("Все лекарства на сегодня приняты!")
         }
         if store.hasEntryToday {
-            special.append("Запись на сегодня есть. Замечать свои мысли — уже половина работы.")
+            special.append("Замечать свои мысли — уже половина работы.")
         }
         let all = special + Self.motivation
         let k = messageIndex % all.count

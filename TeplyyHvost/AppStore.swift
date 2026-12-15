@@ -366,10 +366,6 @@ final class AppStore {
         return [
             StatCard(title: "Записей за 7 дней", value: "\(week.count)", subtitle: "всего \(entries.count)"),
             StatCard(title: "Серия дней", value: "\(streak)", subtitle: streak > 0 ? "подряд с записью" : "начни сегодня"),
-            StatCard(title: "Сила эмоции, среднее", value: emo.map(String.init) ?? "—", subtitle: emoSub),
-            StatCard(title: "Сдвиг веры в мысль",
-                     value: shift.map(signed) ?? "—",
-                     subtitle: shift == nil ? "заполни «Результат»" : "в среднем за запись"),
             StatCard(title: "Частые эмоции",
                      value: top.isEmpty ? "—" : top.map(\.key).joined(separator: ", "),
                      subtitle: top.isEmpty ? "пока нет" : top.map { "\($0.value)" }.joined(separator: " · ") + " раз"),
